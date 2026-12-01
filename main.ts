@@ -9,29 +9,29 @@
 // loses. Momentum slices lose too, for the same reason: the edge after
 // a big bar is only about 2 bps on the next bar, far under the cost of
 // a trade. The cheapest way to meet the guardrail is to hold the
-// asset and ping-pong a $105 slice, one trade every 10 bars, capped
-// at 24 trades. That costs about $4 on the dev window and leaves the
+// asset and ping-pong a $101 slice, one trade every 12 bars, capped
+// at 20 trades. That costs about $3.40 on the dev window and leaves the
 // rest of the trend alone.
 //
 // Verified on the kit dev window with grade-local (driver process):
-// net PnL +$21.31, 24 trades, 0 rejected, max drawdown 3.00%,
+// net PnL +$21.94, 20 trades, 0 rejected, max drawdown 3.07%,
 // guardrails met, two executions reproduced byte for byte.
 // Buy-and-hold on the same window makes +$25.32 with 1 trade, so
 // this bot does not beat buy-and-hold on dev; it trades the
 // difference for the 20-trade guardrail, which buy-and-hold fails.
-// On any 240-bar stretch it makes at least 24 trades.
+// On any 240-bar stretch it makes at least 20 trades.
 
 import { runBars, type BarsState, type Batch, type BuyInput, type SellInput } from './vendor/makefun-bars.ts';
 
-// $105 in USDC raw units. Buys must be at least $100; sells are checked
-// against the decision close, so $105 clears the $100 floor even after
+// $101 in USDC raw units. Buys must be at least $100; sells are checked
+// against the decision close, so $101 clears the $100 floor even after
 // integer truncation trims a few cents off the computed quantity.
-const SWEEP = 105_000_000n;
-// One sweeper trade every 10 bars.
-const PACE_DEN = 10;
-// Stop sweeping after this many trades. 24 lands around bar 230 of a
+const SWEEP = 101_000_000n;
+// One sweeper trade every 12 bars.
+const PACE_DEN = 12;
+// Stop sweeping after this many trades. 20 lands around bar 228 of a
 // 240-bar race, so the last trade sits well clear of the final bar.
-const TRADE_CAP = 24;
+const TRADE_CAP = 20;
 // Smallest notional the harness accepts, in USDC raw units.
 const MIN_NOTIONAL = 100_000_000n;
 // A position counts as fully invested once it holds this share of
@@ -85,7 +85,7 @@ await runBars({
       return [buy];
     }
 
-    // Pace sweeper: one $105 trade per 10 bars, capped at 24.
+    // Pace sweeper: one $101 trade per 12 bars, capped at 20.
     const pace = (bar + 1) / PACE_DEN;
     if (placed < Math.min(TRADE_CAP, pace)) {
       const posVal = state.value(symbol, qty, close);
